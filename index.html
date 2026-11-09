@@ -140,6 +140,20 @@
             outline: none;
             border-color: #1e7e5a;
         }
+        .amount-input {
+            width: 120px;
+            padding: 10px 14px;
+            border: 2px solid #a7d5bb;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #1d4b33;
+            font-size: 1rem;
+            text-align: center;
+        }
+        .amount-input:focus {
+            outline: none;
+            border-color: #1e7e5a;
+        }
         .inline-hint {
             font-size: 0.75rem;
             color: #517e66;
@@ -319,12 +333,20 @@
                 <label>🎉 活动奖励 %</label>
                 <input type="number" id="newbieActivity" class="percent-input" value="0" min="0" max="100" step="0.1" onkeyup="updatePreview()" onchange="updatePreview()">%
                 <span class="inline-hint">基于等级价格</span>
+
+                <label>💵 自定义金额</label>
+                <input type="number" id="newbieActivityAmount" class="amount-input" value="" min="0" step="0.01" placeholder="RM" onkeyup="updatePreview()" onchange="updatePreview()">
+                <span class="inline-hint">百分比为 0 时以此金额为准</span>
             </div>
 
             <div class="reward-row">
                 <label>🎁 额外奖励 %</label>
                 <input type="number" id="newbieExtra" class="percent-input" value="0" min="0" max="100" step="0.1" onkeyup="updatePreview()" onchange="updatePreview()">%
                 <span class="inline-hint">基于等级价格</span>
+
+                <label>💵 自定义金额</label>
+                <input type="number" id="newbieExtraAmount" class="amount-input" value="" min="0" step="0.01" placeholder="RM" onkeyup="updatePreview()" onchange="updatePreview()">
+                <span class="inline-hint">百分比为 0 时以此金额为准</span>
             </div>
 
             <div class="checkbox-row">
@@ -371,12 +393,20 @@
                 <label>🎉 活动奖励 %</label>
                 <input type="number" id="inviterActivity" class="percent-input" value="0" min="0" max="100" step="0.1" onkeyup="updatePreview()" onchange="updatePreview()">%
                 <span class="inline-hint">基于新员工等级价格</span>
+
+                <label>💵 自定义金额</label>
+                <input type="number" id="inviterActivityAmount" class="amount-input" value="" min="0" step="0.01" placeholder="RM" onkeyup="updatePreview()" onchange="updatePreview()">
+                <span class="inline-hint">百分比为 0 时以此金额为准</span>
             </div>
 
             <div class="reward-row">
                 <label>🎁 额外奖励 %</label>
                 <input type="number" id="inviterExtra" class="percent-input" value="0" min="0" max="100" step="0.1" onkeyup="updatePreview()" onchange="updatePreview()">%
                 <span class="inline-hint">基于新员工等级</span>
+
+                <label>💵 自定义金额</label>
+                <input type="number" id="inviterExtraAmount" class="amount-input" value="" min="0" step="0.01" placeholder="RM" onkeyup="updatePreview()" onchange="updatePreview()">
+                <span class="inline-hint">百分比为 0 时以此金额为准</span>
             </div>
 
             <div class="checkbox-row">
@@ -403,7 +433,8 @@
 
     <div class="footnote" id="ruleText">
         ⚙️ 邀请者等级 ≥ 新员工 → 显示每日3%佣金段落；否则隐藏。<br>
-        💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示
+        💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示<br>
+        🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）
     </div>
 
     <div class="card">
@@ -528,6 +559,14 @@ function getInputValue(id) {
     return isNaN(val) ? 0 : val;
 }
 
+// 获取自定义金额（留空视为 0，自动带 RM 输出）
+function getCustomAmount(id) {
+    const el = document.getElementById(id);
+    if (!el || el.value.trim() === '') return 0;
+    const val = parseFloat(el.value);
+    return isNaN(val) ? 0 : val;
+}
+
 // 获取勾选状态
 function getCheckboxValue(id) {
     const el = document.getElementById(id);
@@ -552,7 +591,7 @@ function hasDailyCommission() {
     return inviterNum >= newbieNum;
 }
 
-// 生成新员工话术（根据用户提供的最新话术）
+// 生成新员工话术
 function generateNewbieSpeech() {
     const data = levelData[newbieLevel];
     const activityPercent = getInputValue('newbieActivity');
@@ -560,9 +599,20 @@ function generateNewbieSpeech() {
     const hasCash = getCheckboxValue('newbieCash');
     const hasLucky = getCheckboxValue('newbieLucky');
 
-    // 计算奖励金额
-    const activityAmount = (activityPercent / 100) * data.price;
-    const extraAmount = (extraPercent / 100) * data.price;
+    // 自定义金额（留空视为 0）
+    const activityCustomAmount = getCustomAmount('newbieActivityAmount');
+    const extraCustomAmount = getCustomAmount('newbieExtraAmount');
+
+    // 计算奖励金额：百分比 > 0 时优先按百分比计算；百分比为 0 时以自定义金额为准
+    const activityAmount = activityPercent > 0
+        ? (activityPercent / 100) * data.price
+        : activityCustomAmount;
+    const extraAmount = extraPercent > 0
+        ? (extraPercent / 100) * data.price
+        : extraCustomAmount;
+
+    const hasActivityReward = activityPercent > 0 || activityCustomAmount > 0;
+    const hasExtraReward = extraPercent > 0 || extraCustomAmount > 0;
 
     let lines = [];
 
@@ -575,12 +625,12 @@ function generateNewbieSpeech() {
         }
 
         // 显示活动奖励和额外奖励（如果有）
-        if (activityPercent > 0 || extraPercent > 0) {
+        if (hasActivityReward || hasExtraReward) {
             let rewardLine = '额外奖励：';
-            if (activityPercent > 0) {
+            if (hasActivityReward) {
                 rewardLine += ' ✅活动 ' + bold('RM' + activityAmount.toFixed(2));
             }
-            if (extraPercent > 0) {
+            if (hasExtraReward) {
                 rewardLine += ' + ✅额外 ' + bold('RM' + extraAmount.toFixed(2));
             }
             lines.push(rewardLine);
@@ -612,12 +662,12 @@ function generateNewbieSpeech() {
         }
 
         // 显示活动奖励和额外奖励（如果有）
-        if (activityPercent > 0 || extraPercent > 0) {
+        if (hasActivityReward || hasExtraReward) {
             let rewardLine = 'Extra rewards: ';
-            if (activityPercent > 0) {
+            if (hasActivityReward) {
                 rewardLine += ' ✅Activity ' + bold('RM' + activityAmount.toFixed(2));
             }
-            if (extraPercent > 0) {
+            if (hasExtraReward) {
                 rewardLine += ' + ✅Extra ' + bold('RM' + extraAmount.toFixed(2));
             }
             lines.push(rewardLine);
@@ -649,12 +699,12 @@ function generateNewbieSpeech() {
         }
 
         // 显示活动奖励和额外奖励（如果有）
-        if (activityPercent > 0 || extraPercent > 0) {
+        if (hasActivityReward || hasExtraReward) {
             let rewardLine = 'Ganjaran tambahan: ';
-            if (activityPercent > 0) {
+            if (hasActivityReward) {
                 rewardLine += ' ✅Aktiviti ' + bold('RM' + activityAmount.toFixed(2));
             }
-            if (extraPercent > 0) {
+            if (hasExtraReward) {
                 rewardLine += ' + ✅Tambahan ' + bold('RM' + extraAmount.toFixed(2));
             }
             lines.push(rewardLine);
@@ -681,19 +731,34 @@ function generateNewbieSpeech() {
     return lines.join('\n');
 }
 
-// 生成邀请者话术（根据用户提供的最新话术）
+// 生成邀请者话术
 function generateInviterSpeech() {
     const bonusBase = getReferralBonus();
     const newbiePrice = levelData[newbieLevel].price;
     const activityPercent = getInputValue('inviterActivity');
     const extraPercent = getInputValue('inviterExtra');
-    const activityAmount = (activityPercent / 100) * newbiePrice;
-    const extraAmount = (extraPercent / 100) * newbiePrice;
     const hasCash = getCheckboxValue('inviterCash');
     const hasLucky = getCheckboxValue('inviterLucky');
     const eligible = hasDailyCommission();
 
-    const totalReward = bonusBase + (activityPercent > 0 ? activityAmount : 0) + (extraPercent > 0 ? extraAmount : 0);
+    // 自定义金额（留空视为 0）
+    const activityCustomAmount = getCustomAmount('inviterActivityAmount');
+    const extraCustomAmount = getCustomAmount('inviterExtraAmount');
+
+    // 计算奖励金额：百分比 > 0 时优先按百分比计算；百分比为 0 时以自定义金额为准
+    const activityAmount = activityPercent > 0
+        ? (activityPercent / 100) * newbiePrice
+        : activityCustomAmount;
+    const extraAmount = extraPercent > 0
+        ? (extraPercent / 100) * newbiePrice
+        : extraCustomAmount;
+
+    const hasActivityReward = activityPercent > 0 || activityCustomAmount > 0;
+    const hasExtraReward = extraPercent > 0 || extraCustomAmount > 0;
+
+    const totalReward = bonusBase
+        + (hasActivityReward ? activityAmount : 0)
+        + (hasExtraReward ? extraAmount : 0);
 
     let lines = [];
 
@@ -713,10 +778,10 @@ function generateInviterSpeech() {
 
         lines.push('📊 本次邀请战果：');
         lines.push('✅ 推荐奖励：' + bold('RM' + bonusBase.toFixed(2)));
-        if (activityPercent > 0) {
+        if (hasActivityReward) {
             lines.push('✅ 活动奖励：' + bold('RM' + activityAmount.toFixed(2)));
         }
-        if (extraPercent > 0) {
+        if (hasExtraReward) {
             lines.push('✅ 额外奖励：' + bold('RM' + extraAmount.toFixed(2)));
         }
         lines.push('💰 总计 ' + bold('RM' + totalReward.toFixed(2)) + ' 已存入您的 RS 账户！');
@@ -746,10 +811,10 @@ function generateInviterSpeech() {
 
         lines.push('📊 Results of this invitation:');
         lines.push('✅ Referral reward: ' + bold('RM' + bonusBase.toFixed(2)));
-        if (activityPercent > 0) {
+        if (hasActivityReward) {
             lines.push('✅ Activity reward: ' + bold('RM' + activityAmount.toFixed(2)));
         }
-        if (extraPercent > 0) {
+        if (hasExtraReward) {
             lines.push('✅ Extra reward: ' + bold('RM' + extraAmount.toFixed(2)));
         }
         lines.push('💰 Total ' + bold('RM' + totalReward.toFixed(2)) + ' has been deposited into your RS account!');
@@ -779,10 +844,10 @@ function generateInviterSpeech() {
 
         lines.push('📊 Keputusan jemputan ini:');
         lines.push('✅ Ganjaran rujukan: ' + bold('RM' + bonusBase.toFixed(2)));
-        if (activityPercent > 0) {
+        if (hasActivityReward) {
             lines.push('✅ Ganjaran aktiviti: ' + bold('RM' + activityAmount.toFixed(2)));
         }
-        if (extraPercent > 0) {
+        if (hasExtraReward) {
             lines.push('✅ Ganjaran tambahan: ' + bold('RM' + extraAmount.toFixed(2)));
         }
         lines.push('💰 Jumlah ' + bold('RM' + totalReward.toFixed(2)) + ' telah dimasukkan ke akaun RS anda!');
@@ -810,9 +875,9 @@ function updatePreview() {
 
     const ruleEl = document.getElementById('ruleText');
     if (hasDailyCommission()) {
-        ruleEl.innerHTML = '✅ 邀请者等级 ≥ 新员工 → 显示每日3%佣金段落<br>💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示';
+        ruleEl.innerHTML = '✅ 邀请者等级 ≥ 新员工 → 显示每日3%佣金段落<br>💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示<br>🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）';
     } else {
-        ruleEl.innerHTML = '⚠️ 邀请者等级 < 新员工 → 隐藏每日3%佣金段落<br>💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示';
+        ruleEl.innerHTML = '⚠️ 邀请者等级 < 新员工 → 隐藏每日3%佣金段落<br>💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示<br>🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）';
     }
 }
 
