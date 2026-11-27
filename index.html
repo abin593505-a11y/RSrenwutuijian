@@ -110,6 +110,46 @@
             box-shadow: 0 4px 12px rgba(30, 75, 62, 0.3);
         }
 
+        .preset-card {
+            background: #eef3ff;
+            border: 1px solid #aec4f5;
+        }
+        .preset-card .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px 14px;
+        }
+        .preset-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .preset-row .lv-tag {
+            font-weight: 700;
+            color: #2b3d8a;
+            font-size: 0.8rem;
+        }
+        .preset-card .preset-row input {
+            width: 100%;
+            padding: 6px 10px;
+            border: 2px solid #aebef0;
+            border-radius: 10px;
+            font-weight: 600;
+            color: #1a2a55;
+            font-size: 0.95rem;
+            text-align: center;
+            background: white;
+        }
+        .preset-card input:focus { outline: none; border-color: #4a68d8; }
+        .preset-title { color: #2b3d8a; }
+        .preset-hint { color: #44549c; }
+        .preset-btns { display: flex; gap: 8px; }
+        .preset-btns button {
+            background: #2b3d8a; border: none; color: white;
+            padding: 8px 18px; border-radius: 8px; font-weight: 700; cursor: pointer;
+        }
+        .preset-btns button:hover { background: #1a2a55; }
+
         .reward-row {
             background: #f0fcf6;
             padding: 14px 20px;
@@ -309,6 +349,7 @@
 <div class="container">
     <h1>🧩 RS 话术生成器 <small>荣耀时刻版｜三语同步</small></h1>
 
+
     <div class="row-split">
         <!-- 新员工面板 -->
         <div class="col-half newbie-panel">
@@ -437,6 +478,41 @@
         🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）
     </div>
 
+    <div class="card set" style="margin-bottom: 25px;">
+        <div style="display:flex; flex-wrap:wrap; gap:18px;">
+            <div class="col-half preset-card" style="border-radius:20px; padding:18px; min-width:360px; flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                    <div class="preset-title" style="font-weight:700;">🗂️ 每等级预设金额 · 新员工</div>
+                    <div class="preset-btns">
+                        <button type="button" onclick="loadPresets('newbie')">⬇️ 导入当前输入框</button>
+                        <button type="button" onclick="applyPresets('newbie')">⬆️ 应用到输入框</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
+                    <label style="font-weight:600; color:#2b3d8a;">🎉 活动 RM</label>
+                    <label style="font-weight:600; color:#2b3d8a;">🎁 额外 RM</label>
+                </div>
+                <div class="level-grid" id="newbiePresetGrid"></div>
+                <div class="preset-hint" style="margin-top:10px; font-size:0.8rem;">填写后，选择新员工等级时会自动把该等级预设金额同时填入两块面板的"自定义金额"（邀请者奖励跟随新员工等级判定；百分比 &gt; 0 时仍按百分比计算）。</div>
+            </div>
+            <div class="col-half preset-card" style="border-radius:20px; padding:18px; min-width:360px; flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                    <div class="preset-title" style="font-weight:700;">🗂️ 每等级预设金额 · 邀请者</div>
+                    <div class="preset-btns">
+                        <button type="button" onclick="loadPresets('inviter')">⬇️ 导入当前输入框</button>
+                        <button type="button" onclick="applyPresets('inviter')">⬆️ 应用到输入框</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
+                    <label style="font-weight:600; color:#2b3d8a;">🎉 活动 RM</label>
+                    <label style="font-weight:600; color:#2b3d8a;">🎁 额外 RM</label>
+                </div>
+                <div class="level-grid" id="inviterPresetGrid"></div>
+                <div class="preset-hint" style="margin-top:10px; font-size:0.8rem;">填写后，选择新员工等级时会自动把该等级预设金额同时填入两块面板的"自定义金额"（邀请者奖励跟随新员工等级判定；百分比 &gt; 0 时仍按百分比计算）。</div>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <h2 style="font-size: 1.5rem; margin-bottom: 15px; color: #1b4e3a;">📊 等级收益基准表</h2>
         <div class="table-wrapper">
@@ -482,14 +558,80 @@ let inviterLevel = 'R1';
 let newbieLang = 'cn';
 let inviterLang = 'cn';
 
-// 设置新员工等级
-function setNewbieLevel(level) {
-    newbieLevel = level;
-    updateNewbieLevelButtons();
+// 每等级预设金额（活动 act / 额外 ext，单位 RM）
+const R_LEVELS = ['R1','R2','R3','R4','R5','R6','R7','R8','R9'];
+let preset = {
+    newbie: R_LEVELS.reduce((m, l) => (m[l] = { act: '', ext: '' }, m), {}),
+    inviter: R_LEVELS.reduce((m, l) => (m[l] = { act: '', ext: '' }, m), {})
+};
+
+// 渲染预设金额录入格（每等级一行：活动 / 额外）
+function renderPresetGrid(side) {
+    const grid = document.getElementById(side + 'PresetGrid');
+    grid.innerHTML = '';
+    R_LEVELS.forEach(lv => {
+        const wrap = document.createElement('div');
+        wrap.className = 'preset-row';
+        wrap.innerHTML = '<span class="lv-tag">' + lv + '</span>' +
+            '<input type="number" min="0" step="0.01" placeholder="RM" data-side="' + side + '" data-lv="' + lv + '" data-k="act" oninput="onPresetInput(this)">' +
+            '<input type="number" min="0" step="0.01" placeholder="RM" data-side="' + side + '" data-lv="' + lv + '" data-k="ext" oninput="onPresetInput(this)">';
+        grid.appendChild(wrap);
+    });
+    R_LEVELS.forEach(lv => {
+        grid.querySelectorAll('input[data-lv="' + lv + '"]').forEach(inp => {
+            inp.value = preset[side][lv][inp.dataset.k];
+        });
+    });
+}
+
+// 预设格输入：保存值；若该格对应"参与判定"的等级，同步到上方输入框
+// （新员工面板按新员工等级；邀请者面板按新员工等级，因为邀请者奖励根据新员工等级判定）
+function onPresetInput(el) {
+    preset[el.dataset.side][el.dataset.lv][el.dataset.k] = el.value;
+    const judgeLevel = (el.dataset.side === 'newbie') ? newbieLevel : newbieLevel;
+    if (el.dataset.lv === judgeLevel) {
+        const prefix = (el.dataset.side === 'newbie') ? 'newbie' : 'inviter';
+        const target = document.getElementById(prefix + (el.dataset.k === 'act' ? 'ActivityAmount' : 'ExtraAmount'));
+        if (target) target.value = el.value;
+        updatePreview();
+    }
+}
+
+// 选择等级时自动套用该等级预设金额到上方输入框
+function applyPresetToPanel(side, level) {
+    const prefix = (side === 'newbie') ? 'newbie' : 'inviter';
+    ['ActivityAmount', 'ExtraAmount'].forEach((fid, i) => {
+        const el = document.getElementById(prefix + fid);
+        if (el) el.value = preset[side][level][i === 0 ? 'act' : 'ext'];
+    });
+}
+
+// ⬇️ 把上方"自定义金额"导入预设表（新员工面板存到新员工等级；邀请者面板也存到新员工等级，因奖励按新员工等级判定）
+function loadPresets(side) {
+    const prefix = (side === 'newbie') ? 'newbie' : 'inviter';
+    const actEl = document.getElementById(prefix + 'ActivityAmount');
+    const extEl = document.getElementById(prefix + 'ExtraAmount');
+    if (actEl) preset[side][newbieLevel].act = actEl.value;
+    if (extEl) preset[side][newbieLevel].ext = extEl.value;
+    renderPresetGrid(side);
+}
+
+// ⬆️ 把参与判定的等级（新员工等级）的预设金额回填到上方输入框
+function applyPresets(side) {
+    applyPresetToPanel(side, newbieLevel);
     updatePreview();
 }
 
-// 设置邀请者等级
+// 设置新员工等级：两块面板都按新员工等级重新套用（邀请者奖励跟随新员工等级）
+function setNewbieLevel(level) {
+    newbieLevel = level;
+    updateNewbieLevelButtons();
+    applyPresetToPanel('newbie', level);
+    applyPresetToPanel('inviter', level);
+    updatePreview();
+}
+
+// 设置邀请者等级：只更新按钮与话术（金额由新员工等级决定）
 function setInviterLevel(level) {
     inviterLevel = level;
     updateInviterLevelButtons();
@@ -960,6 +1102,8 @@ function copyInviter() {
 
 // 页面加载时初始化
 window.onload = function() {
+    renderPresetGrid('newbie');
+    renderPresetGrid('inviter');
     updatePreview();
 };
 </script>
