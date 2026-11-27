@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>RS 话术生成器 · 三语同步</title>
+    <title>RS 话术生成器 · 三语同步 · 自动保存</title>
     <style>
         * {
             box-sizing: border-box;
@@ -109,6 +108,46 @@
             border-color: #1e4b3e;
             box-shadow: 0 4px 12px rgba(30, 75, 62, 0.3);
         }
+
+        .preset-card {
+            background: #eef3ff;
+            border: 1px solid #aec4f5;
+        }
+        .preset-card .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px 14px;
+        }
+        .preset-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .preset-row .lv-tag {
+            font-weight: 700;
+            color: #2b3d8a;
+            font-size: 0.8rem;
+        }
+        .preset-card .preset-row input {
+            width: 100%;
+            padding: 6px 10px;
+            border: 2px solid #aebef0;
+            border-radius: 10px;
+            font-weight: 600;
+            color: #1a2a55;
+            font-size: 0.95rem;
+            text-align: center;
+            background: white;
+        }
+        .preset-card input:focus { outline: none; border-color: #4a68d8; }
+        .preset-title { color: #2b3d8a; }
+        .preset-hint { color: #44549c; }
+        .preset-btns { display: flex; gap: 8px; }
+        .preset-btns button {
+            background: #2b3d8a; border: none; color: white;
+            padding: 8px 18px; border-radius: 8px; font-weight: 700; cursor: pointer;
+        }
+        .preset-btns button:hover { background: #1a2a55; }
 
         .reward-row {
             background: #f0fcf6;
@@ -307,7 +346,7 @@
 </head>
 <body>
 <div class="container">
-    <h1>🧩 RS 话术生成器 <small>荣耀时刻版｜三语同步</small></h1>
+    <h1>🧩 RS 话术生成器 <small>荣耀时刻版｜三语同步｜自动保存</small></h1>
 
     <div class="row-split">
         <!-- 新员工面板 -->
@@ -437,24 +476,41 @@
         🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）
     </div>
 
-
-    <!-- 每等级预设金额模版（新员工 + 邀请者）-->
-    <div class="card" id="presetCard">
-        <h2 style="font-size: 1.4rem; margin-bottom: 15px; color: #1b4e3a;">🗓️ 每等级预设金额模版</h2>
-        <p class="inline-hint" style="margin-bottom:12px;">填写各等级活动奖励 / 额外奖励金额后，上方选择对应级别时金额会自动填入。金额会自动保存在本机（localStorage），刷新或关闭浏览器不会丢失。</p>
-        <div class="table-wrapper" style="margin-bottom:15px;">
-            <table style="min-width:700px;">
-                <thead>
-                    <tr><th>级别</th><th>新员工·活动奖励</th><th>新员工·额外奖励</th><th>邀请者·活动奖励</th><th>邀请者·额外奖励</th></tr>
-                </thead>
-                <tbody id="presetTableBody"></tbody>
-            </table>
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="copy-btn" onclick="applyPresetToInputs('newbie')">⬆️ 应用新员工预设到输入框</button>
-            <button class="copy-btn" onclick="applyPresetToInputs('inviter')">⬆️ 应用邀请者预设到输入框</button>
+    <div class="card set" style="margin-bottom: 25px;">
+        <div style="display:flex; flex-wrap:wrap; gap:18px;">
+            <div class="col-half preset-card" style="border-radius:20px; padding:18px; min-width:360px; flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                    <div class="preset-title" style="font-weight:700;">🗂️ 每等级预设金额 · 新员工</div>
+                    <div class="preset-btns">
+                        <button type="button" onclick="loadPresets('newbie')">⬇️ 导入当前输入框</button>
+                        <button type="button" onclick="applyPresets('newbie')">⬆️ 应用到输入框</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
+                    <label style="font-weight:600; color:#2b3d8a;">🎉 活动 RM</label>
+                    <label style="font-weight:600; color:#2b3d8a;">🎁 额外 RM</label>
+                </div>
+                <div class="level-grid" id="newbiePresetGrid"></div>
+                <div class="preset-hint" style="margin-top:10px; font-size:0.8rem;">填写后，选择新员工等级时会自动把该等级预设金额同时填入两块面板的"自定义金额"（邀请者奖励跟随新员工等级判定；百分比 &gt; 0 时仍按百分比计算）。</div>
+            </div>
+            <div class="col-half preset-card" style="border-radius:20px; padding:18px; min-width:360px; flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+                    <div class="preset-title" style="font-weight:700;">🗂️ 每等级预设金额 · 邀请者</div>
+                    <div class="preset-btns">
+                        <button type="button" onclick="loadPresets('inviter')">⬇️ 导入当前输入框</button>
+                        <button type="button" onclick="applyPresets('inviter')">⬆️ 应用到输入框</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
+                    <label style="font-weight:600; color:#2b3d8a;">🎉 活动 RM</label>
+                    <label style="font-weight:600; color:#2b3d8a;">🎁 额外 RM</label>
+                </div>
+                <div class="level-grid" id="inviterPresetGrid"></div>
+                <div class="preset-hint" style="margin-top:10px; font-size:0.8rem;">填写后，选择新员工等级时会自动把该等级预设金额同时填入两块面板的"自定义金额"（邀请者奖励跟随新员工等级判定；百分比 &gt; 0 时仍按百分比计算）。</div>
+            </div>
         </div>
     </div>
+
     <div class="card">
         <h2 style="font-size: 1.5rem; margin-bottom: 15px; color: #1b4e3a;">📊 等级收益基准表</h2>
         <div class="table-wrapper">
@@ -500,12 +556,224 @@ let inviterLevel = 'R1';
 let newbieLang = 'cn';
 let inviterLang = 'cn';
 
+// 每等级预设金额（活动 act / 额外 ext，单位 RM）
+const R_LEVELS = ['R1','R2','R3','R4','R5','R6','R7','R8','R9'];
+let preset = {
+    newbie: R_LEVELS.reduce((m, l) => (m[l] = { act: '', ext: '' }, m), {}),
+    inviter: R_LEVELS.reduce((m, l) => (m[l] = { act: '', ext: '' }, m), {})
+};
+
+// ---------- 自动保存/恢复机制 ----------
+const STORAGE_KEY = 'rs_auto_save_v1';
+
+// 收集所有需要保存的字段（排除预览和按钮）
+function collectState() {
+    return {
+        newbieLevel,
+        inviterLevel,
+        newbieLang,
+        inviterLang,
+        preset,
+        // 输入框值
+        newbieActivity: document.getElementById('newbieActivity').value,
+        newbieActivityAmount: document.getElementById('newbieActivityAmount').value,
+        newbieExtra: document.getElementById('newbieExtra').value,
+        newbieExtraAmount: document.getElementById('newbieExtraAmount').value,
+        newbieCash: document.getElementById('newbieCash').checked,
+        newbieLucky: document.getElementById('newbieLucky').checked,
+        inviterActivity: document.getElementById('inviterActivity').value,
+        inviterActivityAmount: document.getElementById('inviterActivityAmount').value,
+        inviterExtra: document.getElementById('inviterExtra').value,
+        inviterExtraAmount: document.getElementById('inviterExtraAmount').value,
+        inviterCash: document.getElementById('inviterCash').checked,
+        inviterLucky: document.getElementById('inviterLucky').checked,
+    };
+}
+
+// 保存到 localStorage（防抖，避免频繁触发）
+let saveTimer = null;
+function scheduleSave() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        try {
+            const state = collectState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            console.warn('自动保存失败', e);
+        }
+    }, 200);
+}
+
+// 页面加载时恢复状态
+function restoreState() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const s = JSON.parse(saved);
+        // 恢复等级和语言
+        if (s.newbieLevel) newbieLevel = s.newbieLevel;
+        if (s.inviterLevel) inviterLevel = s.inviterLevel;
+        if (s.newbieLang) newbieLang = s.newbieLang;
+        if (s.inviterLang) inviterLang = s.inviterLang;
+
+        // 恢复预设金额
+        if (s.preset && s.preset.newbie && s.preset.inviter) {
+            R_LEVELS.forEach(lv => {
+                preset.newbie[lv] = s.preset.newbie[lv] || { act: '', ext: '' };
+                preset.inviter[lv] = s.preset.inviter[lv] || { act: '', ext: '' };
+            });
+        }
+
+        // 恢复输入框值
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val !== undefined) el.value = val;
+        };
+        setVal('newbieActivity', s.newbieActivity);
+        setVal('newbieActivityAmount', s.newbieActivityAmount);
+        setVal('newbieExtra', s.newbieExtra);
+        setVal('newbieExtraAmount', s.newbieExtraAmount);
+        setVal('inviterActivity', s.inviterActivity);
+        setVal('inviterActivityAmount', s.inviterActivityAmount);
+        setVal('inviterExtra', s.inviterExtra);
+        setVal('inviterExtraAmount', s.inviterExtraAmount);
+
+        const setChk = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val !== undefined) el.checked = !!val;
+        };
+        setChk('newbieCash', s.newbieCash);
+        setChk('newbieLucky', s.newbieLucky);
+        setChk('inviterCash', s.inviterCash);
+        setChk('inviterLucky', s.inviterLucky);
+
+        // 更新按钮 UI
+        updateNewbieLevelButtons();
+        updateInviterLevelButtons();
+        updateNewbieLangButtons();
+        updateInviterLangButtons();
+
+        // 重新渲染预设表格（值已恢复）
+        renderPresetGrid('newbie');
+        renderPresetGrid('inviter');
+
+    } catch (e) {
+        console.warn('恢复保存状态失败', e);
+    }
+}
+
+// 监听输入变化 → 保存
+function attachAutoSave() {
+    // 所有输入框
+    const inputs = document.querySelectorAll('input, select');
+    inputs.forEach(el => {
+        el.addEventListener('input', scheduleSave);
+        el.addEventListener('change', scheduleSave);
+    });
+
+    // 等级、语言按钮点击时也保存（它们触发 updatePreview 等，但这里额外保证）
+    // 由于 setNewbieLevel 等函数内部会调用 updatePreview，updatePreview 里触发 scheduleSave 也行
+    // 但我们直接在 updatePreview 里调用 scheduleSave 更简单。
+}
+
+// 修改 updatePreview，加入保存
+const originalUpdatePreview = updatePreview;
+updatePreview = function() {
+    originalUpdatePreview();
+    scheduleSave();
+};
+
+// 重写 window.onload
+window.onload = function() {
+    // 先恢复数据，再渲染
+    restoreState();
+
+    // 渲染预设表格（如果 restore 没执行，这里是第一次）
+    renderPresetGrid('newbie');
+    renderPresetGrid('inviter');
+
+    // 确保等级和语言按钮状态正确（如果恢复的数据和默认不同）
+    updateNewbieLevelButtons();
+    updateInviterLevelButtons();
+    updateNewbieLangButtons();
+    updateInviterLangButtons();
+
+    // 生成初始话术
+    updatePreview();
+
+    // 绑定自动保存（已经用 updatePreview 钩子，但为了即时性，再绑定一次）
+    attachAutoSave();
+};
+
+// ---------- 以下为原有函数，保持不变（但注意 renderPresetGrid 在初始化时会被调用两次，无妨）----------
+
+// 渲染预设金额录入格（每等级一行：活动 / 额外）
+function renderPresetGrid(side) {
+    const grid = document.getElementById(side + 'PresetGrid');
+    grid.innerHTML = '';
+    R_LEVELS.forEach(lv => {
+        const wrap = document.createElement('div');
+        wrap.className = 'preset-row';
+        wrap.innerHTML = '<span class="lv-tag">' + lv + '</span>' +
+            '<input type="number" min="0" step="0.01" placeholder="RM" data-side="' + side + '" data-lv="' + lv + '" data-k="act" oninput="onPresetInput(this)">' +
+            '<input type="number" min="0" step="0.01" placeholder="RM" data-side="' + side + '" data-lv="' + lv + '" data-k="ext" oninput="onPresetInput(this)">';
+        grid.appendChild(wrap);
+    });
+    R_LEVELS.forEach(lv => {
+        grid.querySelectorAll('input[data-lv="' + lv + '"]').forEach(inp => {
+            inp.value = preset[side][lv][inp.dataset.k];
+        });
+    });
+}
+
+// 预设格输入：保存值；若该格对应"参与判定"的等级，同步到上方输入框
+function onPresetInput(el) {
+    preset[el.dataset.side][el.dataset.lv][el.dataset.k] = el.value;
+    const judgeLevel = newbieLevel; // 两块面板都按新员工等级判定
+    if (el.dataset.lv === judgeLevel) {
+        const prefix = (el.dataset.side === 'newbie') ? 'newbie' : 'inviter';
+        const target = document.getElementById(prefix + (el.dataset.k === 'act' ? 'ActivityAmount' : 'ExtraAmount'));
+        if (target) target.value = el.value;
+        updatePreview();
+    } else {
+        scheduleSave(); // 预设格修改也保存
+    }
+}
+
+// 选择等级时自动套用该等级预设金额到上方输入框
+function applyPresetToPanel(side, level) {
+    const prefix = (side === 'newbie') ? 'newbie' : 'inviter';
+    ['ActivityAmount', 'ExtraAmount'].forEach((fid, i) => {
+        const el = document.getElementById(prefix + fid);
+        if (el) el.value = preset[side][level][i === 0 ? 'act' : 'ext'];
+    });
+}
+
+// ⬇️ 把上方"自定义金额"导入预设表
+function loadPresets(side) {
+    const prefix = (side === 'newbie') ? 'newbie' : 'inviter';
+    const actEl = document.getElementById(prefix + 'ActivityAmount');
+    const extEl = document.getElementById(prefix + 'ExtraAmount');
+    if (actEl) preset[side][newbieLevel].act = actEl.value;
+    if (extEl) preset[side][newbieLevel].ext = extEl.value;
+    renderPresetGrid(side);
+    scheduleSave();
+}
+
+// ⬆️ 把参与判定的等级（新员工等级）的预设金额回填到上方输入框
+function applyPresets(side) {
+    applyPresetToPanel(side, newbieLevel);
+    updatePreview();
+    scheduleSave();
+}
+
 // 设置新员工等级
 function setNewbieLevel(level) {
     newbieLevel = level;
     updateNewbieLevelButtons();
-    autoFillCustomFromPreset('newbie');
-    updatePreview();
+    applyPresetToPanel('newbie', level);
+    applyPresetToPanel('inviter', level);
+    updatePreview();  // 已经包含 scheduleSave
 }
 
 // 设置邀请者等级
@@ -529,48 +797,38 @@ function setInviterLang(lang) {
     updatePreview();
 }
 
-// 更新新员工等级按钮样式
+// 更新按钮样式
 function updateNewbieLevelButtons() {
     const buttons = document.getElementById('newbieLevelGroup').getElementsByTagName('button');
     for (let btn of buttons) {
         btn.classList.remove('active');
-        if (btn.textContent === newbieLevel) {
-            btn.classList.add('active');
-        }
+        if (btn.textContent === newbieLevel) btn.classList.add('active');
     }
 }
 
-// 更新邀请者等级按钮样式
 function updateInviterLevelButtons() {
     const buttons = document.getElementById('inviterLevelGroup').getElementsByTagName('button');
     for (let btn of buttons) {
         btn.classList.remove('active');
-        if (btn.textContent === inviterLevel) {
-            btn.classList.add('active');
-        }
+        if (btn.textContent === inviterLevel) btn.classList.add('active');
     }
 }
 
-// 更新新员工语言按钮样式
 function updateNewbieLangButtons() {
     document.getElementById('newbieLangCn').classList.toggle('active', newbieLang === 'cn');
     document.getElementById('newbieLangEn').classList.toggle('active', newbieLang === 'en');
     document.getElementById('newbieLangMy').classList.toggle('active', newbieLang === 'my');
 }
 
-// 更新邀请者语言按钮样式
 function updateInviterLangButtons() {
     document.getElementById('inviterLangCn').classList.toggle('active', inviterLang === 'cn');
     document.getElementById('inviterLangEn').classList.toggle('active', inviterLang === 'en');
     document.getElementById('inviterLangMy').classList.toggle('active', inviterLang === 'my');
 }
 
-// 加粗文本
-function bold(text) {
-    return '*' + text + '*';
-}
+// 辅助函数
+function bold(text) { return '*' + text + '*'; }
 
-// 获取输入值（带默认值）
 function getInputValue(id) {
     const el = document.getElementById(id);
     if (!el) return 0;
@@ -578,7 +836,6 @@ function getInputValue(id) {
     return isNaN(val) ? 0 : val;
 }
 
-// 获取自定义金额（留空视为 0，自动带 RM 输出）
 function getCustomAmount(id) {
     const el = document.getElementById(id);
     if (!el || el.value.trim() === '') return 0;
@@ -586,13 +843,11 @@ function getCustomAmount(id) {
     return isNaN(val) ? 0 : val;
 }
 
-// 获取勾选状态
 function getCheckboxValue(id) {
     const el = document.getElementById(id);
     return el ? el.checked : false;
 }
 
-// 获取推荐奖励
 function getReferralBonus() {
     const newbieNum = parseInt(newbieLevel.replace('R', ''));
     const inviterNum = parseInt(inviterLevel.replace('R', ''));
@@ -603,14 +858,13 @@ function getReferralBonus() {
     }
 }
 
-// 检查是否有每日佣金
 function hasDailyCommission() {
     const newbieNum = parseInt(newbieLevel.replace('R', ''));
     const inviterNum = parseInt(inviterLevel.replace('R', ''));
     return inviterNum >= newbieNum;
 }
 
-// 生成新员工话术
+// 生成新员工话术（略，保持原样）
 function generateNewbieSpeech() {
     const data = levelData[newbieLevel];
     const activityPercent = getInputValue('newbieActivity');
@@ -618,11 +872,9 @@ function generateNewbieSpeech() {
     const hasCash = getCheckboxValue('newbieCash');
     const hasLucky = getCheckboxValue('newbieLucky');
 
-    // 自定义金额（留空视为 0）
     const activityCustomAmount = getCustomAmount('newbieActivityAmount');
     const extraCustomAmount = getCustomAmount('newbieExtraAmount');
 
-    // 计算奖励金额：百分比 > 0 时优先按百分比计算；百分比为 0 时以自定义金额为准
     const activityAmount = activityPercent > 0
         ? (activityPercent / 100) * data.price
         : activityCustomAmount;
@@ -643,7 +895,6 @@ function generateNewbieSpeech() {
             lines.push('💰 *现金代码已发至账户，请查收！*');
         }
 
-        // 显示活动奖励和额外奖励（如果有）
         if (hasActivityReward || hasExtraReward) {
             let rewardLine = '额外奖励：';
             if (hasActivityReward) {
@@ -680,7 +931,6 @@ function generateNewbieSpeech() {
             lines.push('💰 *Cash code has been sent to your account, please check!*');
         }
 
-        // 显示活动奖励和额外奖励（如果有）
         if (hasActivityReward || hasExtraReward) {
             let rewardLine = 'Extra rewards: ';
             if (hasActivityReward) {
@@ -709,7 +959,7 @@ function generateNewbieSpeech() {
 
         lines.push('*Let us accumulate little by little and create wealth miracles together*! 🚀');
 
-    } else { // Malay
+    } else {
         lines.push('🎊 Tahniah atas kenaikan pangkat ke ahli ' + bold(newbieLevel) + '!');
         lines.push('Pertumbuhan anda disaksikan oleh RS! 📈');
 
@@ -717,7 +967,6 @@ function generateNewbieSpeech() {
             lines.push('💰 *Kod tunai telah dihantar ke akaun, sila semak!*');
         }
 
-        // 显示活动奖励和额外奖励（如果有）
         if (hasActivityReward || hasExtraReward) {
             let rewardLine = 'Ganjaran tambahan: ';
             if (hasActivityReward) {
@@ -750,7 +999,7 @@ function generateNewbieSpeech() {
     return lines.join('\n');
 }
 
-// 生成邀请者话术
+// 生成邀请者话术（略，保持原样）
 function generateInviterSpeech() {
     const bonusBase = getReferralBonus();
     const newbiePrice = levelData[newbieLevel].price;
@@ -760,11 +1009,9 @@ function generateInviterSpeech() {
     const hasLucky = getCheckboxValue('inviterLucky');
     const eligible = hasDailyCommission();
 
-    // 自定义金额（留空视为 0）
     const activityCustomAmount = getCustomAmount('inviterActivityAmount');
     const extraCustomAmount = getCustomAmount('inviterExtraAmount');
 
-    // 计算奖励金额：百分比 > 0 时优先按百分比计算；百分比为 0 时以自定义金额为准
     const activityAmount = activityPercent > 0
         ? (activityPercent / 100) * newbiePrice
         : activityCustomAmount;
@@ -847,7 +1094,7 @@ function generateInviterSpeech() {
         lines.push('✨ Sparks become flames, create brilliance together!');
         lines.push('Thank you for your initiative, let us work together towards a broader future! 🚀');
 
-    } else { // Malay
+    } else {
         lines.push('Jemputan berjaya! Pasukan bertambah kekuatan 🎉');
         lines.push('Tahniah! Anda telah berjaya merujuk ' + bold(newbieLevel) + ' menyertai keluarga RS.');
 
@@ -884,7 +1131,7 @@ function generateInviterSpeech() {
     return lines.join('\n');
 }
 
-// 更新预览
+// 更新预览（原始版本，已被重写；但这里保留，因为上面用 originalUpdatePreview 引用了）
 function updatePreview() {
     const newbieSpeech = generateNewbieSpeech();
     const inviterSpeech = generateInviterSpeech();
@@ -900,11 +1147,10 @@ function updatePreview() {
     }
 }
 
-// 复制功能 - 使用更可靠的实现
+// 复制功能
 async function copyToClipboard(text, btn) {
     let success = false;
 
-    // 尝试使用现代 Clipboard API
     if (navigator.clipboard && window.isSecureContext) {
         try {
             await navigator.clipboard.writeText(text);
@@ -914,7 +1160,6 @@ async function copyToClipboard(text, btn) {
         }
     }
 
-    // 如果现代 API 失败，使用 fallback
     if (!success) {
         const textarea = document.createElement('textarea');
         textarea.value = text;
@@ -935,7 +1180,6 @@ async function copyToClipboard(text, btn) {
         }
     }
 
-    // 更新按钮状态
     if (success) {
         const original = btn.innerHTML;
         btn.innerHTML = '✅ 已复制！';
@@ -945,7 +1189,6 @@ async function copyToClipboard(text, btn) {
             btn.classList.remove('copied');
         }, 1500);
     } else {
-        // 如果自动复制失败，尝试选中文本让用户手动复制
         const previewId = btn.getAttribute('data-target');
         const preview = document.getElementById(previewId);
         if (preview) {
@@ -961,7 +1204,6 @@ async function copyToClipboard(text, btn) {
     return success;
 }
 
-// 复制新员工话术
 function copyNewbie() {
     const text = document.getElementById('newbiePreview').textContent;
     const btn = event.target.closest('.copy-btn');
@@ -969,128 +1211,11 @@ function copyNewbie() {
     copyToClipboard(text, btn);
 }
 
-// 复制邀请者话术
 function copyInviter() {
     const text = document.getElementById('inviterPreview').textContent;
     const btn = event.target.closest('.copy-btn');
     btn.setAttribute('data-target', 'inviterPreview');
     copyToClipboard(text, btn);
-}
-
-// 页面加载时初始化
-window.onload = function() {
-    buildPresetTable();
-    updatePreview();
-};
-
-// ===== 每等级预设金额（localStorage 自动保存，刷新/关闭不丢失）=====
-const PRESET_KEY = 'rsGeneratorPresetAmounts_v1';
-const LEVELS = ['R1','R2','R3','R4','R5','R6','R7','R8','R9'];
-const PRESET_FIELDS = [
-    { key: 'newbieActivity', label: '新员工·活动奖励' },
-    { key: 'newbieExtra', label: '新员工·额外奖励' },
-    { key: 'inviterActivity', label: '邀请者·活动奖励' },
-    { key: 'inviterExtra', label: '邀请者·额外奖励' }
-];
-let presetAmounts = loadPresetAmounts();
-
-function loadPresetAmounts() {
-    try {
-        const raw = localStorage.getItem(PRESET_KEY);
-        if (raw) {
-            const obj = JSON.parse(raw);
-            if (obj && typeof obj === 'object') return obj;
-        }
-    } catch (e) { console.warn('读取预设金额失败:', e); }
-    const init = {};
-    LEVELS.forEach(lv => { init[lv] = { newbieActivity: '', newbieExtra: '', inviterActivity: '', inviterExtra: '' }; });
-    return init;
-}
-
-function savePresetAmounts() {
-    try {
-        localStorage.setItem(PRESET_KEY, JSON.stringify(presetAmounts));
-    } catch (e) { console.warn('保存预设金额失败:', e); }
-}
-
-function buildPresetTable() {
-    const tbody = document.getElementById('presetTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    LEVELS.forEach(lv => {
-        const tr = document.createElement('tr');
-        const tdLevel = document.createElement('td');
-        tdLevel.textContent = lv;
-        tr.appendChild(tdLevel);
-        PRESET_FIELDS.forEach(f => {
-            const td = document.createElement('td');
-            const inp = document.createElement('input');
-            inp.type = 'number';
-            inp.className = 'amount-input';
-            inp.min = '0';
-            inp.step = '0.01';
-            inp.placeholder = 'RM';
-            inp.style.width = '110px';
-            inp.value = presetAmounts[lv] && presetAmounts[lv][f.key] !== undefined ? presetAmounts[lv][f.key] : '';
-            inp.addEventListener('input', function() {
-                if (!presetAmounts[lv]) presetAmounts[lv] = {};
-                presetAmounts[lv][f.key] = this.value;
-                savePresetAmounts();
-            });
-            td.appendChild(inp);
-            tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-    });
-}
-
-function getPresetAmount(panel, type, level) {
-    const lv = presetAmounts[level];
-    if (!lv) return '';
-    return lv[panel + type] !== undefined ? lv[panel + type] : '';
-}
-
-// 选择等级时，自动把该等级预设金额填入对应面板的"自定义金额"输入框
-function autoFillCustomFromPreset(panel) {
-    const level = panel === 'newbie' ? newbieLevel : inviterLevel;
-    const driver = panel === 'newbie' ? newbieLevel : undefined; // 金额以新员工等级判定
-    if (panel === 'newbie') {
-        fillIfEmpty('newbieActivityAmount', getPresetAmount('newbie', 'Activity', newbieLevel));
-        fillIfEmpty('newbieExtraAmount', getPresetAmount('newbie', 'Extra', newbieLevel));
-        // 金额按新员工等级判定：邀请者面板也跟随
-        fillIfEmpty('inviterActivityAmount', getPresetAmount('inviter', 'Activity', newbieLevel));
-        fillIfEmpty('inviterExtraAmount', getPresetAmount('inviter', 'Extra', newbieLevel));
-    }
-}
-
-function fillIfEmpty(id, value) {
-    const el = document.getElementById(id);
-    if (!el || value === '' || value === undefined) return;
-    if (el.value.trim() === '') {
-        el.value = value;
-        updatePreview();
-    }
-}
-
-// 手动应用某面板预设到输入框（覆盖）
-function applyPresetToInputs(panel) {
-    const level = panel === 'newbie' ? newbieLevel : inviterLevel;
-    if (panel === 'newbie') {
-        setIfPresent('newbieActivityAmount', getPresetAmount('newbie', 'Activity', newbieLevel));
-        setIfPresent('newbieExtraAmount', getPresetAmount('newbie', 'Extra', newbieLevel));
-        setIfPresent('inviterActivityAmount', getPresetAmount('inviter', 'Activity', newbieLevel));
-        setIfPresent('inviterExtraAmount', getPresetAmount('inviter', 'Extra', newbieLevel));
-    } else {
-        setIfPresent('inviterActivityAmount', getPresetAmount('inviter', 'Activity', inviterLevel));
-        setIfPresent('inviterExtraAmount', getPresetAmount('inviter', 'Extra', inviterLevel));
-    }
-    updatePreview();
-}
-
-function setIfPresent(id, value) {
-    const el = document.getElementById(id);
-    if (!el || value === '' || value === undefined) return;
-    el.value = value;
 }
 </script>
 </body>
