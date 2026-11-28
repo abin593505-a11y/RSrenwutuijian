@@ -341,6 +341,31 @@
             font-size: 0.85rem;
             line-height: 1.6;
         }
+        /* 超级大抽奖按钮样式 */
+        .super-draw-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff0e0;
+            padding: 6px 16px 6px 12px;
+            border-radius: 40px;
+            border: 2px solid #e6a017;
+        }
+        .super-draw-wrap input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            accent-color: #d48c0c;
+            cursor: pointer;
+        }
+        .super-draw-wrap label {
+            font-weight: 800;
+            color: #a85800;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
     </style>
 <base target="_blank">
 </head>
@@ -395,6 +420,11 @@
                 <label class="checkbox-item">
                     <input type="checkbox" id="newbieLucky" onchange="updatePreview()"> 🎰 幸运抽奖
                 </label>
+                <!-- 新员工新增：超级大抽奖 -->
+                <div class="super-draw-wrap">
+                    <input type="checkbox" id="newbieSuperDraw" onchange="updatePreview()">
+                    <label for="newbieSuperDraw">🎰 超级大抽奖</label>
+                </div>
             </div>
 
             <div class="lang-copy-row">
@@ -448,7 +478,7 @@
                 <span class="inline-hint">百分比为 0 时以此金额为准</span>
             </div>
 
-            <!-- 新增子账号勾选 -->
+            <!-- 子账号 + 超级大抽奖 -->
             <div class="checkbox-row">
                 <label class="checkbox-item">
                     <input type="checkbox" id="inviterCash" onchange="updatePreview()"> 💵 现金代码
@@ -459,6 +489,11 @@
                 <label class="checkbox-item" style="color: #0f5a3a; font-weight:700;">
                     <input type="checkbox" id="inviterSubAccount" onchange="updatePreview()"> 🧑‍🤝‍🧑 子账号
                 </label>
+                <!-- 超级大抽奖（独立按钮，视觉突出） -->
+                <div class="super-draw-wrap">
+                    <input type="checkbox" id="inviterSuperDraw" onchange="updatePreview()">
+                    <label for="inviterSuperDraw">🎰 超级大抽奖</label>
+                </div>
             </div>
 
             <div class="lang-copy-row">
@@ -476,7 +511,7 @@
 
     <div class="footnote" id="ruleText">
         ⚙️ 邀请者等级 ≥ 新员工 → 显示每日3%佣金段落；否则隐藏。<br>
-        💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术<br>
+        💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术 | 🎰 超级大抽奖勾选后显示超级大抽奖提示<br>
         🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）
     </div>
 
@@ -583,6 +618,7 @@ function collectState() {
         newbieExtraAmount: document.getElementById('newbieExtraAmount').value,
         newbieCash: document.getElementById('newbieCash').checked,
         newbieLucky: document.getElementById('newbieLucky').checked,
+        newbieSuperDraw: document.getElementById('newbieSuperDraw').checked, // 新增
         inviterActivity: document.getElementById('inviterActivity').value,
         inviterActivityAmount: document.getElementById('inviterActivityAmount').value,
         inviterExtra: document.getElementById('inviterExtra').value,
@@ -590,6 +626,7 @@ function collectState() {
         inviterCash: document.getElementById('inviterCash').checked,
         inviterLucky: document.getElementById('inviterLucky').checked,
         inviterSubAccount: document.getElementById('inviterSubAccount').checked,
+        inviterSuperDraw: document.getElementById('inviterSuperDraw').checked,
     };
 }
 
@@ -642,9 +679,11 @@ function restoreState() {
         };
         setChk('newbieCash', s.newbieCash);
         setChk('newbieLucky', s.newbieLucky);
+        setChk('newbieSuperDraw', s.newbieSuperDraw); // 新增
         setChk('inviterCash', s.inviterCash);
         setChk('inviterLucky', s.inviterLucky);
         setChk('inviterSubAccount', s.inviterSubAccount);
+        setChk('inviterSuperDraw', s.inviterSuperDraw);
 
         updateNewbieLevelButtons();
         updateInviterLevelButtons();
@@ -833,13 +872,14 @@ function hasDailyCommission() {
     return inviterNum >= newbieNum;
 }
 
-// 生成新员工话术（保持不变）
+// 生成新员工话术（加入超级大抽奖，合并抽奖提示语避免重复）
 function generateNewbieSpeech() {
     const data = levelData[newbieLevel];
     const activityPercent = getInputValue('newbieActivity');
     const extraPercent = getInputValue('newbieExtra');
     const hasCash = getCheckboxValue('newbieCash');
     const hasLucky = getCheckboxValue('newbieLucky');
+    const hasSuperDraw = getCheckboxValue('newbieSuperDraw'); // 新增
 
     const activityCustomAmount = getCustomAmount('newbieActivityAmount');
     const extraCustomAmount = getCustomAmount('newbieExtraAmount');
@@ -853,6 +893,7 @@ function generateNewbieSpeech() {
 
     const hasActivityReward = activityPercent > 0 || activityCustomAmount > 0;
     const hasExtraReward = extraPercent > 0 || extraCustomAmount > 0;
+    const hasAnyDraw = hasLucky || hasSuperDraw;
 
     let lines = [];
 
@@ -878,6 +919,12 @@ function generateNewbieSpeech() {
         if (hasLucky) {
             lines.push('🎁 幸运抽奖开启：');
             lines.push('最高赢取 RM5,888 现金 + iPhone 17 Pro Max 📱');
+        }
+        if (hasSuperDraw) {
+            lines.push('🎁 超级大抽奖开启：');
+            lines.push('最高赢取 999.9纯金金条 + iPhone 18 Pro Max 📱');
+        }
+        if (hasAnyDraw) {
             lines.push('（*领取后请截图分享至 RS 群组分享喜悦*）');
         }
 
@@ -914,6 +961,12 @@ function generateNewbieSpeech() {
         if (hasLucky) {
             lines.push('🎁 Lucky draw is now open:');
             lines.push('Win up to RM5,888 cash + iPhone 17 Pro Max 📱');
+        }
+        if (hasSuperDraw) {
+            lines.push('🎁 Super Lucky Draw is now open:');
+            lines.push('Win up to 999.9 pure gold bar + iPhone 18 Pro Max 📱');
+        }
+        if (hasAnyDraw) {
             lines.push('(*Please screenshot and share to RS group to share the joy*)');
         }
 
@@ -950,6 +1003,12 @@ function generateNewbieSpeech() {
         if (hasLucky) {
             lines.push('🎁 Cabutan bertuah kini dibuka:');
             lines.push('Menang sehingga RM5,888 wang tunai + iPhone 17 Pro Max 📱');
+        }
+        if (hasSuperDraw) {
+            lines.push('🎁 Cabutan Bertuah Mega kini dibuka:');
+            lines.push('Menang sehingga 999.9 emas tulen + iPhone 18 Pro Max 📱');
+        }
+        if (hasAnyDraw) {
             lines.push('(*Sila tangkap skrin dan kongsi ke kumpulan RS untuk kongsi kegembiraan*)');
         }
 
@@ -968,7 +1027,7 @@ function generateNewbieSpeech() {
     return lines.join('\n');
 }
 
-// 生成邀请者话术（核心修改：子账号分支根据 eligible 裁剪）
+// 生成邀请者话术（合并抽奖提示语，只出现一次）
 function generateInviterSpeech() {
     const bonusBase = getReferralBonus();
     const newbiePrice = levelData[newbieLevel].price;
@@ -977,6 +1036,7 @@ function generateInviterSpeech() {
     const hasCash = getCheckboxValue('inviterCash');
     const hasLucky = getCheckboxValue('inviterLucky');
     const isSubAccount = getCheckboxValue('inviterSubAccount');
+    const hasSuperDraw = getCheckboxValue('inviterSuperDraw');
     const eligible = hasDailyCommission();
 
     const activityCustomAmount = getCustomAmount('inviterActivityAmount');
@@ -996,21 +1056,31 @@ function generateInviterSpeech() {
         + (hasActivityReward ? activityAmount : 0)
         + (hasExtraReward ? extraAmount : 0);
 
+    const hasAnyDraw = hasLucky || hasSuperDraw;
+
     let lines = [];
 
-    // ===== 子账号专属话术（按 eligible 决定是否包含 3% 佣金段落）=====
+    // ===== 子账号专属话术 =====
     if (isSubAccount) {
         if (inviterLang === 'cn') {
             lines.push('邀请成功，团队力量再添新成员！🎉');
             lines.push('恭喜你成功成功创建 ' + newbieLevel + ' 子账号！');
+            if (hasCash) lines.push('💰 *现金代码已发至账户，请查收！*');
+            if (hasLucky) {
+                lines.push('🎁 幸运抽奖开启：');
+                lines.push('最高赢取 RM5,888 现金 + iPhone 17 Pro Max 📱');
+            }
+            if (hasSuperDraw) {
+                lines.push('🎁 超级大抽奖开启：');
+                lines.push('最高赢取 999.9纯金金条 + iPhone 18 Pro Max 📱');
+            }
+            if (hasAnyDraw) {
+                lines.push('（*请截图至 RS 群组分享喜悦，共沾喜气！*）');
+            }
             lines.push('📊 本次邀请奖励如下：');
             lines.push('✅ 推荐奖励：' + bold('RM' + bonusBase.toFixed(2)));
-            if (hasActivityReward) {
-                lines.push('✅ 活动奖励：' + bold('RM' + activityAmount.toFixed(2)));
-            }
-            if (hasExtraReward) {
-                lines.push('✅ 额外奖励：' + bold('RM' + extraAmount.toFixed(2)));
-            }
+            if (hasActivityReward) lines.push('✅ 活动奖励：' + bold('RM' + activityAmount.toFixed(2)));
+            if (hasExtraReward) lines.push('✅ 额外奖励：' + bold('RM' + extraAmount.toFixed(2)));
             lines.push('💰 共计 ' + bold('RM' + totalReward.toFixed(2)) + '，已存入你的 RS 账号！');
             if (eligible) {
                 lines.push('🚀 持续享受团队收益');
@@ -1021,14 +1091,22 @@ function generateInviterSpeech() {
         } else if (inviterLang === 'en') {
             lines.push('Invitation successful, the team gains new strength! 🎉');
             lines.push('Congratulations on successfully creating a ' + newbieLevel + ' sub-account!');
+            if (hasCash) lines.push('💰 *Cash code has been sent to your account, please check!*');
+            if (hasLucky) {
+                lines.push('🎁 Lucky draw is now open:');
+                lines.push('Win up to RM5,888 cash + iPhone 17 Pro Max 📱');
+            }
+            if (hasSuperDraw) {
+                lines.push('🎁 Super Lucky Draw is now open:');
+                lines.push('Win up to 999.9 pure gold bar + iPhone 18 Pro Max 📱');
+            }
+            if (hasAnyDraw) {
+                lines.push('(*Please screenshot and share to RS group to share the joy*)');
+            }
             lines.push('📊 Rewards for this invitation:');
             lines.push('✅ Referral reward: ' + bold('RM' + bonusBase.toFixed(2)));
-            if (hasActivityReward) {
-                lines.push('✅ Activity reward: ' + bold('RM' + activityAmount.toFixed(2)));
-            }
-            if (hasExtraReward) {
-                lines.push('✅ Extra reward: ' + bold('RM' + extraAmount.toFixed(2)));
-            }
+            if (hasActivityReward) lines.push('✅ Activity reward: ' + bold('RM' + activityAmount.toFixed(2)));
+            if (hasExtraReward) lines.push('✅ Extra reward: ' + bold('RM' + extraAmount.toFixed(2)));
             lines.push('💰 Total ' + bold('RM' + totalReward.toFixed(2)) + ' has been deposited into your RS account!');
             if (eligible) {
                 lines.push('🚀 Continuous team earnings');
@@ -1039,14 +1117,22 @@ function generateInviterSpeech() {
         } else {
             lines.push('Jemputan berjaya, pasukan bertambah kekuatan! 🎉');
             lines.push('Tahniah kerana berjaya mencipta akaun sub ' + newbieLevel + '!');
+            if (hasCash) lines.push('💰 *Kod tunai telah dihantar ke akaun, sila semak!*');
+            if (hasLucky) {
+                lines.push('🎁 Cabutan bertuah kini dibuka:');
+                lines.push('Menang sehingga RM5,888 wang tunai + iPhone 17 Pro Max 📱');
+            }
+            if (hasSuperDraw) {
+                lines.push('🎁 Cabutan Bertuah Mega kini dibuka:');
+                lines.push('Menang sehingga 999.9 emas tulen + iPhone 18 Pro Max 📱');
+            }
+            if (hasAnyDraw) {
+                lines.push('(*Sila tangkap skrin dan kongsi ke kumpulan RS untuk kongsi kegembiraan*)');
+            }
             lines.push('📊 Ganjaran jemputan ini:');
             lines.push('✅ Ganjaran rujukan: ' + bold('RM' + bonusBase.toFixed(2)));
-            if (hasActivityReward) {
-                lines.push('✅ Ganjaran aktiviti: ' + bold('RM' + activityAmount.toFixed(2)));
-            }
-            if (hasExtraReward) {
-                lines.push('✅ Ganjaran tambahan: ' + bold('RM' + extraAmount.toFixed(2)));
-            }
+            if (hasActivityReward) lines.push('✅ Ganjaran aktiviti: ' + bold('RM' + activityAmount.toFixed(2)));
+            if (hasExtraReward) lines.push('✅ Ganjaran tambahan: ' + bold('RM' + extraAmount.toFixed(2)));
             lines.push('💰 Jumlah ' + bold('RM' + totalReward.toFixed(2)) + ' telah dimasukkan ke akaun RS anda!');
             if (eligible) {
                 lines.push('🚀 Nikmati pendapatan pasukan berterusan');
@@ -1058,7 +1144,7 @@ function generateInviterSpeech() {
         return lines.join('\n');
     }
 
-    // ===== 原常规邀请话术 =====
+    // ===== 常规邀请话术 =====
     if (inviterLang === 'cn') {
         lines.push('邀请成功！团队再添新力量 🎉');
         lines.push('恭喜！您已成功引荐一位 ' + bold(newbieLevel) + ' 加入 RS 大家庭。');
@@ -1070,6 +1156,12 @@ function generateInviterSpeech() {
         if (hasLucky) {
             lines.push('🎁 幸运抽奖开启：');
             lines.push('最高赢取 RM5,888 现金 + iPhone 17 Pro Max 📱');
+        }
+        if (hasSuperDraw) {
+            lines.push('🎁 超级大抽奖开启：');
+            lines.push('最高赢取 999.9纯金金条 + iPhone 18 Pro Max 📱');
+        }
+        if (hasAnyDraw) {
             lines.push('（*请截图至 RS 群组分享喜悦，共沾喜气！*）');
         }
 
@@ -1103,6 +1195,12 @@ function generateInviterSpeech() {
         if (hasLucky) {
             lines.push('🎁 Lucky draw is now open:');
             lines.push('Win up to RM5,888 cash + iPhone 17 Pro Max 📱');
+        }
+        if (hasSuperDraw) {
+            lines.push('🎁 Super Lucky Draw is now open:');
+            lines.push('Win up to 999.9 pure gold bar + iPhone 18 Pro Max 📱');
+        }
+        if (hasAnyDraw) {
             lines.push('(*Please screenshot to RS group to share the joy and spread the luck!*)');
         }
 
@@ -1136,6 +1234,12 @@ function generateInviterSpeech() {
         if (hasLucky) {
             lines.push('🎁 Cabutan bertuah kini dibuka:');
             lines.push('Menang sehingga RM5,888 wang tunai + iPhone 17 Pro Max 📱');
+        }
+        if (hasSuperDraw) {
+            lines.push('🎁 Cabutan Bertuah Mega kini dibuka:');
+            lines.push('Menang sehingga 999.9 emas tulen + iPhone 18 Pro Max 📱');
+        }
+        if (hasAnyDraw) {
             lines.push('(*Sila tangkap skrin ke kumpulan RS untuk kongsi kegembiraan dan sebarkan keberuntungan!*)');
         }
 
@@ -1177,7 +1281,7 @@ function updatePreview() {
     } else {
         ruleHtml += '⚠️ 邀请者等级 < 新员工 → 隐藏每日3%佣金段落<br>';
     }
-    ruleHtml += '💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术<br>';
+    ruleHtml += '💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术 | 🎰 超级大抽奖勾选后显示超级大抽奖提示<br>';
     ruleHtml += '🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）';
     ruleEl.innerHTML = ruleHtml;
 }
