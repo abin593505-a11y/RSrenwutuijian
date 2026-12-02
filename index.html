@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RS 话术生成器 · 三语同步 · 自动保存 · 子账号版</title>
+    <title>RS 话术生成器 · 三语同步 · AI智能喂养 · 子账号版</title>
     <style>
         * {
             box-sizing: border-box;
@@ -341,7 +341,6 @@
             font-size: 0.85rem;
             line-height: 1.6;
         }
-        /* 超级大抽奖按钮样式 */
         .super-draw-wrap {
             display: flex;
             align-items: center;
@@ -366,12 +365,37 @@
             align-items: center;
             gap: 4px;
         }
+        /* AI 智能喂养样式 */
+        .ai-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #e6f7f0;
+            padding: 6px 16px 6px 12px;
+            border-radius: 40px;
+            border: 2px solid #2b8c6b;
+        }
+        .ai-wrap input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            accent-color: #2b8c6b;
+            cursor: pointer;
+        }
+        .ai-wrap label {
+            font-weight: 800;
+            color: #0b4b34;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
     </style>
 <base target="_blank">
 </head>
 <body>
 <div class="container">
-    <h1>🧩 RS 话术生成器 <small>荣耀时刻版｜三语同步｜自动保存｜子账号</small></h1>
+    <h1>🧩 RS 话术生成器 <small>荣耀时刻版｜三语同步｜AI智能喂养｜子账号</small></h1>
 
     <div class="row-split">
         <!-- 新员工面板 -->
@@ -420,10 +444,15 @@
                 <label class="checkbox-item">
                     <input type="checkbox" id="newbieLucky" onchange="updatePreview()"> 🎰 幸运抽奖
                 </label>
-                <!-- 新员工新增：超级大抽奖 -->
+                <!-- 新员工：超级大抽奖 -->
                 <div class="super-draw-wrap">
                     <input type="checkbox" id="newbieSuperDraw" onchange="updatePreview()">
                     <label for="newbieSuperDraw">🎰 超级大抽奖</label>
+                </div>
+                <!-- 新员工：AI智能喂养 -->
+                <div class="ai-wrap">
+                    <input type="checkbox" id="newbieAiFeeding" onchange="updatePreview()">
+                    <label for="newbieAiFeeding">🤖 AI智能喂养</label>
                 </div>
             </div>
 
@@ -478,7 +507,7 @@
                 <span class="inline-hint">百分比为 0 时以此金额为准</span>
             </div>
 
-            <!-- 子账号 + 超级大抽奖 -->
+            <!-- 子账号 + 超级大抽奖 + AI智能喂养 -->
             <div class="checkbox-row">
                 <label class="checkbox-item">
                     <input type="checkbox" id="inviterCash" onchange="updatePreview()"> 💵 现金代码
@@ -493,6 +522,11 @@
                 <div class="super-draw-wrap">
                     <input type="checkbox" id="inviterSuperDraw" onchange="updatePreview()">
                     <label for="inviterSuperDraw">🎰 超级大抽奖</label>
+                </div>
+                <!-- AI智能喂养 -->
+                <div class="ai-wrap">
+                    <input type="checkbox" id="inviterAiFeeding" onchange="updatePreview()">
+                    <label for="inviterAiFeeding">🤖 AI智能喂养</label>
                 </div>
             </div>
 
@@ -511,7 +545,7 @@
 
     <div class="footnote" id="ruleText">
         ⚙️ 邀请者等级 ≥ 新员工 → 显示每日3%佣金段落；否则隐藏。<br>
-        💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术 | 🎰 超级大抽奖勾选后显示超级大抽奖提示<br>
+        💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术 | 🎰 超级大抽奖勾选后显示超级大抽奖提示 | 🤖 AI智能喂养勾选后显示AI智能喂养提示<br>
         🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）
     </div>
 
@@ -603,7 +637,7 @@ let preset = {
 };
 
 // ---------- 自动保存/恢复机制 ----------
-const STORAGE_KEY = 'rs_auto_save_v1';
+const STORAGE_KEY = 'rs_auto_save_v2';
 
 function collectState() {
     return {
@@ -618,7 +652,8 @@ function collectState() {
         newbieExtraAmount: document.getElementById('newbieExtraAmount').value,
         newbieCash: document.getElementById('newbieCash').checked,
         newbieLucky: document.getElementById('newbieLucky').checked,
-        newbieSuperDraw: document.getElementById('newbieSuperDraw').checked, // 新增
+        newbieSuperDraw: document.getElementById('newbieSuperDraw').checked,
+        newbieAiFeeding: document.getElementById('newbieAiFeeding').checked,
         inviterActivity: document.getElementById('inviterActivity').value,
         inviterActivityAmount: document.getElementById('inviterActivityAmount').value,
         inviterExtra: document.getElementById('inviterExtra').value,
@@ -627,6 +662,7 @@ function collectState() {
         inviterLucky: document.getElementById('inviterLucky').checked,
         inviterSubAccount: document.getElementById('inviterSubAccount').checked,
         inviterSuperDraw: document.getElementById('inviterSuperDraw').checked,
+        inviterAiFeeding: document.getElementById('inviterAiFeeding').checked,
     };
 }
 
@@ -679,11 +715,13 @@ function restoreState() {
         };
         setChk('newbieCash', s.newbieCash);
         setChk('newbieLucky', s.newbieLucky);
-        setChk('newbieSuperDraw', s.newbieSuperDraw); // 新增
+        setChk('newbieSuperDraw', s.newbieSuperDraw);
+        setChk('newbieAiFeeding', s.newbieAiFeeding);
         setChk('inviterCash', s.inviterCash);
         setChk('inviterLucky', s.inviterLucky);
         setChk('inviterSubAccount', s.inviterSubAccount);
         setChk('inviterSuperDraw', s.inviterSuperDraw);
+        setChk('inviterAiFeeding', s.inviterAiFeeding);
 
         updateNewbieLevelButtons();
         updateInviterLevelButtons();
@@ -872,14 +910,15 @@ function hasDailyCommission() {
     return inviterNum >= newbieNum;
 }
 
-// 生成新员工话术（加入超级大抽奖，合并抽奖提示语避免重复）
+// 生成新员工话术（含 AI智能喂养）
 function generateNewbieSpeech() {
     const data = levelData[newbieLevel];
     const activityPercent = getInputValue('newbieActivity');
     const extraPercent = getInputValue('newbieExtra');
     const hasCash = getCheckboxValue('newbieCash');
     const hasLucky = getCheckboxValue('newbieLucky');
-    const hasSuperDraw = getCheckboxValue('newbieSuperDraw'); // 新增
+    const hasSuperDraw = getCheckboxValue('newbieSuperDraw');
+    const hasAiFeeding = getCheckboxValue('newbieAiFeeding');
 
     const activityCustomAmount = getCustomAmount('newbieActivityAmount');
     const extraCustomAmount = getCustomAmount('newbieExtraAmount');
@@ -928,6 +967,11 @@ function generateNewbieSpeech() {
             lines.push('（*领取后请截图分享至 RS 群组分享喜悦*）');
         }
 
+        // AI智能喂养
+        if (hasAiFeeding) {
+            lines.push('🤖 *获赠的价值RM1880的AI智能喂养已开通* 💪');
+        }
+
         lines.push('💸 *' + newbieLevel + ' 收益*：');
         lines.push('每个工作日：' + bold('RM' + data.daily));
         lines.push('30个工作日：' + bold('RM' + data.monthly.toLocaleString()));
@@ -968,6 +1012,11 @@ function generateNewbieSpeech() {
         }
         if (hasAnyDraw) {
             lines.push('(*Please screenshot and share to RS group to share the joy*)');
+        }
+
+        // AI智能喂养
+        if (hasAiFeeding) {
+            lines.push('🤖 *Complimentary AI Smart Feeding worth RM1880 has been activated* 💪');
         }
 
         lines.push('💸 *' + newbieLevel + ' Earnings*:');
@@ -1012,6 +1061,11 @@ function generateNewbieSpeech() {
             lines.push('(*Sila tangkap skrin dan kongsi ke kumpulan RS untuk kongsi kegembiraan*)');
         }
 
+        // AI智能喂养
+        if (hasAiFeeding) {
+            lines.push('🤖 *Pemberian Makanan Pintar AI bernilai RM1880 telah diaktifkan* 💪');
+        }
+
         lines.push('💸 *Pendapatan ' + newbieLevel + '*:');
         lines.push('Setiap hari bekerja: ' + bold('RM' + data.daily));
         lines.push('30 hari bekerja: ' + bold('RM' + data.monthly.toLocaleString()));
@@ -1027,7 +1081,7 @@ function generateNewbieSpeech() {
     return lines.join('\n');
 }
 
-// 生成邀请者话术（合并抽奖提示语，只出现一次）
+// 生成邀请者话术（含 AI智能喂养）
 function generateInviterSpeech() {
     const bonusBase = getReferralBonus();
     const newbiePrice = levelData[newbieLevel].price;
@@ -1037,6 +1091,7 @@ function generateInviterSpeech() {
     const hasLucky = getCheckboxValue('inviterLucky');
     const isSubAccount = getCheckboxValue('inviterSubAccount');
     const hasSuperDraw = getCheckboxValue('inviterSuperDraw');
+    const hasAiFeeding = getCheckboxValue('inviterAiFeeding');
     const eligible = hasDailyCommission();
 
     const activityCustomAmount = getCustomAmount('inviterActivityAmount');
@@ -1077,6 +1132,9 @@ function generateInviterSpeech() {
             if (hasAnyDraw) {
                 lines.push('（*请截图至 RS 群组分享喜悦，共沾喜气！*）');
             }
+            if (hasAiFeeding) {
+                lines.push('🤖 *获赠的价值RM1880的AI智能喂养已开通* 💪');
+            }
             lines.push('📊 本次邀请奖励如下：');
             lines.push('✅ 推荐奖励：' + bold('RM' + bonusBase.toFixed(2)));
             if (hasActivityReward) lines.push('✅ 活动奖励：' + bold('RM' + activityAmount.toFixed(2)));
@@ -1103,6 +1161,9 @@ function generateInviterSpeech() {
             if (hasAnyDraw) {
                 lines.push('(*Please screenshot and share to RS group to share the joy*)');
             }
+            if (hasAiFeeding) {
+                lines.push('🤖 *Complimentary AI Smart Feeding worth RM1880 has been activated* 💪');
+            }
             lines.push('📊 Rewards for this invitation:');
             lines.push('✅ Referral reward: ' + bold('RM' + bonusBase.toFixed(2)));
             if (hasActivityReward) lines.push('✅ Activity reward: ' + bold('RM' + activityAmount.toFixed(2)));
@@ -1128,6 +1189,9 @@ function generateInviterSpeech() {
             }
             if (hasAnyDraw) {
                 lines.push('(*Sila tangkap skrin dan kongsi ke kumpulan RS untuk kongsi kegembiraan*)');
+            }
+            if (hasAiFeeding) {
+                lines.push('🤖 *Pemberian Makanan Pintar AI bernilai RM1880 telah diaktifkan* 💪');
             }
             lines.push('📊 Ganjaran jemputan ini:');
             lines.push('✅ Ganjaran rujukan: ' + bold('RM' + bonusBase.toFixed(2)));
@@ -1163,6 +1227,10 @@ function generateInviterSpeech() {
         }
         if (hasAnyDraw) {
             lines.push('（*请截图至 RS 群组分享喜悦，共沾喜气！*）');
+        }
+
+        if (hasAiFeeding) {
+            lines.push('🤖 *获赠的价值RM1880的AI智能喂养已开通* 💪');
         }
 
         lines.push('📊 本次邀请战果：');
@@ -1204,6 +1272,10 @@ function generateInviterSpeech() {
             lines.push('(*Please screenshot to RS group to share the joy and spread the luck!*)');
         }
 
+        if (hasAiFeeding) {
+            lines.push('🤖 *Complimentary AI Smart Feeding worth RM1880 has been activated* 💪');
+        }
+
         lines.push('📊 Results of this invitation:');
         lines.push('✅ Referral reward: ' + bold('RM' + bonusBase.toFixed(2)));
         if (hasActivityReward) {
@@ -1241,6 +1313,10 @@ function generateInviterSpeech() {
         }
         if (hasAnyDraw) {
             lines.push('(*Sila tangkap skrin ke kumpulan RS untuk kongsi kegembiraan dan sebarkan keberuntungan!*)');
+        }
+
+        if (hasAiFeeding) {
+            lines.push('🤖 *Pemberian Makanan Pintar AI bernilai RM1880 telah diaktifkan* 💪');
         }
 
         lines.push('📊 Keputusan jemputan ini:');
@@ -1281,7 +1357,7 @@ function updatePreview() {
     } else {
         ruleHtml += '⚠️ 邀请者等级 < 新员工 → 隐藏每日3%佣金段落<br>';
     }
-    ruleHtml += '💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术 | 🎰 超级大抽奖勾选后显示超级大抽奖提示<br>';
+    ruleHtml += '💵 现金代码勾选后添加现金代码提示 | 🎰 幸运抽奖勾选后添加抽奖机会提示 | 🧑‍🤝‍🧑 子账号勾选后使用子账号专属话术 | 🎰 超级大抽奖勾选后显示超级大抽奖提示 | 🤖 AI智能喂养勾选后显示AI智能喂养提示<br>';
     ruleHtml += '🏷️ 奖励金额：百分比 &gt; 0 时按百分比计算；百分比为 0 时以自定义金额为准（金额自动带 RM）';
     ruleEl.innerHTML = ruleHtml;
 }
